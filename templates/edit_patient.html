@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Edit Patient – HealthPredict{% endblock %}
+
+{% block content %}
+<div style="max-width: 680px; margin: 0 auto;">
+
+  <div class="back-header">
+    <a href="{{ url_for('view_patient', patient_id=patient_id) }}" class="btn btn-sm btn-outline-secondary">&#8592;</a>
+    <h2>Edit Patient</h2>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('edit_patient', patient_id=patient_id) }}" novalidate id="patientForm">
+
+        <p class="section-label">Personal Details</p>
+
+        <div class="form-group">
+          <label for="full_name">Full Name <span class="required">*</span></label>
+          <input type="text" id="full_name" name="full_name"
+            value="{{ patient['full_name'] }}" required />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="dob">Date of Birth <span class="required">*</span></label>
+            <input type="date" id="dob" name="dob"
+              value="{% if patient['dob'] %}{{ patient['dob'] if patient['dob'] is string else patient['dob'].strftime('%Y-%m-%d') }}{% endif %}"
+              required />
+          </div>
+          <div class="form-group">
+            <label for="email">Email Address <span class="required">*</span></label>
+            <input type="email" id="email" name="email"
+              value="{{ patient['email'] }}" required />
+          </div>
+        </div>
+
+        <hr />
+
+        <p class="section-label">Blood Test Results</p>
+
+        <div class="form-row">
+          <div class="form-group-third">
+            <label for="glucose">Glucose <span class="required">*</span> <span style="color:#9ca3af;font-size:0.78rem;">(mg/dL)</span></label>
+            <input type="number" id="glucose" name="glucose"
+              step="0.01" min="0" max="1000" value="{{ patient['glucose'] }}" required />
+          </div>
+          <div class="form-group-third">
+            <label for="haemoglobin">Haemoglobin <span class="required">*</span> <span style="color:#9ca3af;font-size:0.78rem;">(g/dL)</span></label>
+            <input type="number" id="haemoglobin" name="haemoglobin"
+              step="0.01" min="0" max="25" value="{{ patient['haemoglobin'] }}" required />
+          </div>
+          <div class="form-group-third">
+            <label for="cholesterol">Cholesterol <span class="required">*</span> <span style="color:#9ca3af;font-size:0.78rem;">(mg/dL)</span></label>
+            <input type="number" id="cholesterol" name="cholesterol"
+              step="0.01" min="0" max="1000" value="{{ patient['cholesterol'] }}" required />
+          </div>
+        </div>
+
+        <div class="alert alert-warning">
+          <span>&#8635;</span>
+          <span>Saving will re-run the AI analysis and update the <strong>Remarks</strong> field based on the new values.</span>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <button type="submit" class="btn btn-warning" id="submitBtn">&#128190; Update &amp; Re-predict</button>
+          <a href="{{ url_for('view_patient', patient_id=patient_id) }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Patient Records – HealthPredict{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Patient Records</h2>
+  <a href="{{ url_for('add_patient') }}" class="btn btn-primary">+ Add New Patient</a>
+</div>
+
+<form method="GET" action="{{ url_for('index') }}" class="search-form" style="margin-bottom: 24px;">
+  <span class="search-icon">&#128269;</span>
+  <input type="text" name="q" placeholder="Search by name or email…" value="{{ search_query }}" />
+  {% if search_query %}
+    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary" style="border-radius:0;">Clear</a>
+  {% endif %}
+  <button type="submit" class="btn btn-primary" style="border-radius:0 8px 8px 0;">Search</button>
+</form>
+
+{% if patients %}
+<div style="margin-bottom: 20px;">
+  <div class="stat-card" style="display:inline-block;">
+    <div class="stat-number">{{ patients | length }}</div>
+    <div class="stat-label">{% if search_query %}Result(s){% else %}Total Patients{% endif %}</div>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Full Name</th>
+        <th>Date of Birth</th>
+        <th>Email</th>
+        <th class="center">Glucose<br><span style="font-weight:400;font-size:0.7rem;">mg/dL</span></th>
+        <th class="center">Haemoglobin<br><span style="font-weight:400;font-size:0.7rem;">g/dL</span></th>
+        <th class="center">Cholesterol<br><span style="font-weight:400;font-size:0.7rem;">mg/dL</span></th>
+        <th>Remarks</th>
+        <th class="center">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in patients %}
+      <tr>
+        <td style="color:#9ca3af;font-size:0.82rem;">{{ p.id }}</td>
+        <td style="font-weight:600;">{{ p.full_name }}</td>
+        <td>{{ p.dob.strftime('%d %b %Y') if p.dob else '—' }}</td>
+        <td>
+          <a href="mailto:{{ p.email }}" style="color:#6b7280;">{{ p.email }}</a>
+        </td>
+        <td class="td-center">
+          {% set g = p.glucose | float %}
+          <span class="badge {% if g < 70 %}badge-warning{% elif g <= 100 %}badge-success{% elif g <= 125 %}badge-warning{% else %}badge-danger{% endif %}">
+            {{ p.glucose }}
+          </span>
+        </td>
+        <td class="td-center">
+          {% set h = p.haemoglobin | float %}
+          <span class="badge {% if h < 12 %}badge-danger{% elif h <= 17.5 %}badge-success{% else %}badge-warning{% endif %}">
+            {{ p.haemoglobin }}
+          </span>
+        </td>
+        <td class="td-center">
+          {% set c = p.cholesterol | float %}
+          <span class="badge {% if c < 200 %}badge-success{% elif c < 240 %}badge-warning{% else %}badge-danger{% endif %}">
+            {{ p.cholesterol }}
+          </span>
+        </td>
+        <td>
+          {% if p.remarks %}
+            <span class="remarks-preview" title="{{ p.remarks }}">
+              {{ p.remarks[:80] }}{% if p.remarks | length > 80 %}…{% endif %}
+            </span>
+          {% else %}
+            <span style="color:#9ca3af;font-size:0.82rem;font-style:italic;">No remarks</span>
+          {% endif %}
+        </td>
+        <td class="td-center">
+          <div style="display:flex;gap:6px;justify-content:center;">
+            <a href="{{ url_for('view_patient', patient_id=p.id) }}" class="btn btn-sm btn-outline-primary" title="View">&#128065;</a>
+            <a href="{{ url_for('edit_patient', patient_id=p.id) }}" class="btn btn-sm btn-outline-secondary" title="Edit">&#9998;</a>
+            <button class="btn btn-sm btn-outline-danger" title="Delete" onclick="confirmDelete({{ p.id }}, '{{ p.full_name | e }}')">&#128465;</button>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<div class="empty-state">
+  <span class="icon">&#128203;</span>
+  <p>
+    {% if search_query %}
+      No patients match "<strong>{{ search_query }}</strong>".
+    {% else %}
+      No patient records yet.
+    {% endif %}
+  </p>
+  {% if not search_query %}
+    <a href="{{ url_for('add_patient') }}" class="btn btn-primary">+ Add First Patient</a>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="modal-backdrop" id="deleteModal">
+  <div class="modal-box">
+    <div class="modal-title">&#9888; Confirm Delete</div>
+    <div class="modal-body">
+      Are you sure you want to delete the record for <strong id="deletePatientName"></strong>? This cannot be undone.
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+      <form id="deleteForm" method="POST" style="display:inline;">
+        <button type="submit" class="btn btn-danger">&#128465; Delete</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

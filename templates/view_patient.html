@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ patient.full_name }} – HealthPredict{% endblock %}
+
+{% block content %}
+<div class="back-header">
+  <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary">&#8592;</a>
+  <h2>Patient Details</h2>
+</div>
+
+<div class="page-row">
+
+  <div class="col-left">
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-header primary">
+        <span>&#128100; {{ patient.full_name }}</span>
+        <span class="badge badge-white">ID #{{ patient.id }}</span>
+      </div>
+      <div class="card-body">
+
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="label">Date of Birth</div>
+            <div class="value">{{ patient.dob.strftime('%d %B %Y') if patient.dob else '—' }}</div>
+          </div>
+          <div class="info-item">
+            <div class="label">Email Address</div>
+            <div class="value">
+              <a href="mailto:{{ patient.email }}">{{ patient.email }}</a>
+            </div>
+          </div>
+        </div>
+
+        <hr />
+
+        <p class="section-label">Blood Test Results</p>
+
+        <div class="blood-cards">
+
+          {% set g = patient.glucose | float %}
+          <div class="blood-card {% if g < 70 or (g > 100 and g <= 125) %}warning{% elif g <= 100 %}normal{% else %}danger{% endif %}">
+            <div class="blood-value {% if g < 70 or (g > 100 and g <= 125) %}yellow{% elif g <= 100 %}green{% else %}red{% endif %}">
+              {{ patient.glucose }}
+            </div>
+            <div class="blood-label">Glucose (mg/dL)</div>
+            <span class="badge {% if g < 70 %}badge-warning{% elif g <= 100 %}badge-success{% elif g <= 125 %}badge-warning{% else %}badge-danger{% endif %}">
+              {% if g < 70 %}Low{% elif g <= 100 %}Normal{% elif g <= 125 %}Pre-diabetic{% else %}High{% endif %}
+            </span>
+          </div>
+
+          {% set h = patient.haemoglobin | float %}
+          <div class="blood-card {% if h < 12 %}danger{% elif h <= 17.5 %}normal{% else %}warning{% endif %}">
+            <div class="blood-value {% if h < 12 %}red{% elif h <= 17.5 %}green{% else %}yellow{% endif %}">
+              {{ patient.haemoglobin }}
+            </div>
+            <div class="blood-label">Haemoglobin (g/dL)</div>
+            <span class="badge {% if h < 12 %}badge-danger{% elif h <= 17.5 %}badge-success{% else %}badge-warning{% endif %}">
+              {% if h < 12 %}Low / Anaemia Risk{% elif h <= 17.5 %}Normal{% else %}Elevated{% endif %}
+            </span>
+          </div>
+
+          {% set c = patient.cholesterol | float %}
+          <div class="blood-card {% if c < 200 %}normal{% elif c < 240 %}warning{% else %}danger{% endif %}">
+            <div class="blood-value {% if c < 200 %}green{% elif c < 240 %}yellow{% else %}red{% endif %}">
+              {{ patient.cholesterol }}
+            </div>
+            <div class="blood-label">Cholesterol (mg/dL)</div>
+            <span class="badge {% if c < 200 %}badge-success{% elif c < 240 %}badge-warning{% else %}badge-danger{% endif %}">
+              {% if c < 200 %}Desirable{% elif c < 240 %}Borderline High{% else %}High{% endif %}
+            </span>
+          </div>
+
+        </div>
+      </div>
+      <div class="card-footer">
+        Added: {{ patient.created_at.strftime('%d %b %Y, %H:%M') if patient.created_at else '—' }}
+        &nbsp;&middot;&nbsp;
+        Last updated: {{ patient.updated_at.strftime('%d %b %Y, %H:%M') if patient.updated_at else '—' }}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-right">
+
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-header purple">&#129302; AI Health Assessment</div>
+      <div class="card-body">
+        {% if patient.remarks %}
+          {% if '<ul' in patient.remarks or '<div' in patient.remarks %}
+            {{ patient.remarks | safe }}
+          {% else %}
+            {% for sentence in patient.remarks.split('. ') %}
+              {% if sentence.strip() %}
+                <p style="margin-bottom:8px;line-height:1.6;">{{ sentence.strip().rstrip('.') }}.</p>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+        {% else %}
+          <p style="color:#9ca3af;font-style:italic;">No assessment available for this patient.</p>
+        {% endif %}
+      </div>
+      <div class="card-footer">
+        This assessment is for informational purposes only and does not constitute medical advice.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <div class="action-btns">
+          <a href="{{ url_for('edit_patient', patient_id=patient.id) }}" class="btn btn-warning">&#9998; Edit Record</a>
+          <button class="btn btn-outline-danger" onclick="confirmDelete({{ patient.id }}, '{{ patient.full_name | e }}')">&#128465; Delete Record</button>
+          <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">&#8592; Back to List</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="modal-backdrop" id="deleteModal">
+  <div class="modal-box">
+    <div class="modal-title">&#9888; Confirm Delete</div>
+    <div class="modal-body">
+      Are you sure you want to delete the record for <strong id="deletePatientName"></strong>? This cannot be undone.
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+      <form id="deleteForm" method="POST" style="display:inline;">
+        <button type="submit" class="btn btn-danger">&#128465; Delete</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
